@@ -1,0 +1,52 @@
+name: Build multiplex assay package
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run pipeline smoke test
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python run_pipeline.py --targets TARGET_A,TARGET_B --fasta sample_input.fasta --output _smoke/outputs --cache _smoke/cache
+
+      - name: Stage package
+        run: |
+          mkdir -p package
+          cp -r multiplex_assay package/
+          cp run_pipeline.py sample_input.fasta package/
+          {
+            echo "# Multiplex Assay Pipeline (P1-P9)"
+            echo ""
+            echo "Generic target-agnostic multiplex primer/probe design pipeline."
+            echo ""
+            echo "Usage:"
+            echo "  python run_pipeline.py --targets TARGET_A,TARGET_B --fasta sample_input.fasta"
+            echo ""
+            echo "Options: --assay {qpcr_taqman,sybr_green,multiplex_gel}, --output DIR, --cache DIR"
+            echo ""
+            echo "Outputs (order_sheet.csv, warnings_report.csv, run_report.json) are written under <output>/<run_id>/."
+            echo "Software prediction only - requires wet-lab validation."
+          } > package/README.md
+
+      - name: Create zip
+        run: |
+          find package -name "__pycache__" -type d -exec rm -rf {} +
+          cd package && zip -r ../multiplex_assay_package.zip .
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: multiplex-assay-package
+          path: multiplex_assay_package.zip
