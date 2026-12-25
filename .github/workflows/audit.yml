@@ -23,7 +23,7 @@ jobs:
         run: python -m pip install bandit==1.8.3
 
       - name: Run code security audit
-        run: bandit -r multiplex_assay run_pipeline.py scripts/validate_outputs.py -ll
+        run: bandit -r multiplex_assay run_pipeline.py scripts -ll
 
   evaluate:
     runs-on: ubuntu-latest
