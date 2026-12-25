@@ -109,6 +109,8 @@ class Request:
     max_p5_retries: int = 2
     max_n_fraction: float = 0.05
     tube_capacity: int = 3
+    channels: list[str] = field(default_factory=lambda: ["FAM", "HEX", "ROX", "CY5"])
+    internal_control_channel: str = "CY5"
     internal_control_id: str = "INTERNAL_CONTROL"
     panel_name: str = "GENERIC_MULTIPLEX_PANEL"
 

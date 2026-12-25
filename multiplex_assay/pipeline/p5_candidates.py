@@ -106,23 +106,39 @@ def p5_candidates(
                     probe = None
                     if need_probe:
                         mid = (offset + fw_len + rv_start) // 2
-                        p_seq = reg_seq[max(0, mid - 11) : mid + 11]
-                        if len(p_seq) >= 18:
-                            probe = OligoCandidate(
-                                role="probe",
-                                target=target,
-                                region_start=reg.start,
-                                region_end=reg.end,
-                                start=reg.start + max(0, mid - 11),
-                                end=reg.start + max(0, mid - 11) + len(p_seq),
-                                sequence=p_seq,
-                                length=len(p_seq),
-                                tm_c=_approx_tm_c(p_seq),
-                                gc_pct=_gc_pct(p_seq),
-                                dg_3prime_kcal=-1.5,
-                                dg_hairpin_kcal=-1.0,
-                                quality_score=0.88,
-                            )
+                        probe_options = []
+                        for probe_offset in range(-10, 11, 5):
+                            probe_start = mid + probe_offset - 11
+                            probe_end = probe_start + 22
+                            if probe_start < offset + fw_len or probe_end > rv_start:
+                                continue
+                            p_seq = reg_seq[probe_start:probe_end]
+                            if len(p_seq) < 18:
+                                continue
+                            probe_tm = _approx_tm_c(p_seq)
+                            probe_gc = _gc_pct(p_seq)
+                            if not (gc_min <= probe_gc <= gc_max and tm_min <= probe_tm <= tm_max):
+                                continue
+                            score = abs(probe_tm - fw_tm) + abs(probe_tm - rv_tm)
+                            probe_options.append((score, probe_start, probe_end, p_seq, probe_tm, probe_gc))
+                        if not probe_options:
+                            continue
+                        _, probe_start, probe_end, p_seq, probe_tm, probe_gc = min(probe_options)
+                        probe = OligoCandidate(
+                            role="probe",
+                            target=target,
+                            region_start=reg.start,
+                            region_end=reg.end,
+                            start=reg.start + probe_start,
+                            end=reg.start + probe_end,
+                            sequence=p_seq,
+                            length=len(p_seq),
+                            tm_c=probe_tm,
+                            gc_pct=probe_gc,
+                            dg_3prime_kcal=-1.5,
+                            dg_hairpin_kcal=-1.0,
+                            quality_score=0.88,
+                        )
 
                     tm_delta = round(abs(fw_tm - rv_tm), 2)
                     pair_score = round(max(0.0, 1.0 - (tm_delta / 10.0)), 3)

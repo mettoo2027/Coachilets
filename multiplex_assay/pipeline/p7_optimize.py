@@ -13,8 +13,8 @@ def p7_optimize(
     max_combinations: int = 1500,
 ) -> ProjectState:
     """یافتن بهترین ترکیب چندتایی بر پایه پراکندگی Tm و امتیاز جفت‌ها."""
-    targets = [t for t in state.normalized_targets if state.candidates.get(t)]
-    if not targets:
+    targets = state.normalized_targets
+    if not targets or not all(state.candidates.get(t) for t in targets):
         state.best_sets = []
         state.completed_stages.append("P7")
         return state
