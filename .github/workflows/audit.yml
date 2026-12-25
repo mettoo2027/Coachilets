@@ -27,6 +27,13 @@ jobs:
 
   evaluate:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        assay:
+          - qpcr_taqman
+          - sybr_green
+          - multiplex_gel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,13 +44,13 @@ jobs:
           python-version: "3.12"
 
       - name: Run all pipeline stages
-        run: python run_pipeline.py --targets TARGET_A,TARGET_B --fasta sample_input.fasta --output _evaluation/outputs --cache _evaluation/cache
+        run: python run_pipeline.py --targets TARGET_A,TARGET_B --fasta sample_input.fasta --assay ${{ matrix.assay }} --output _evaluation/outputs --cache _evaluation/cache
 
       - name: Validate pipeline outputs
-        run: python scripts/validate_outputs.py _evaluation/outputs/*/
+        run: python scripts/validate_outputs.py _evaluation/outputs/*/ ${{ matrix.assay }}
 
       - name: Upload evaluation outputs
         uses: actions/upload-artifact@v4
         with:
-          name: pipeline-evaluation-outputs
+          name: pipeline-evaluation-outputs-${{ matrix.assay }}
           path: _evaluation/outputs/
