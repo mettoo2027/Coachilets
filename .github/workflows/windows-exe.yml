@@ -1,0 +1,36 @@
+name: Build Windows executable
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyInstaller
+        run: python -m pip install pyinstaller==6.11.1
+
+      - name: Build executable
+        run: python -m PyInstaller --noconfirm --clean --onefile --name coachilets --paths multiplex_assay run_pipeline.py
+
+      - name: Run executable smoke test
+        run: |
+          ./dist/coachilets.exe --targets TARGET_A,TARGET_B --fasta sample_input.fasta --output _smoke/outputs --cache _smoke/cache
+
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: coachilets-windows-exe
+          path: dist/coachilets.exe
