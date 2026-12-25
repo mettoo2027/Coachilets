@@ -1,0 +1,49 @@
+name: Audit and evaluate
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Bandit
+        run: python -m pip install bandit==1.8.3
+
+      - name: Run code security audit
+        run: bandit -r multiplex_assay run_pipeline.py scripts/validate_outputs.py -ll
+
+  evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run all pipeline stages
+        run: python run_pipeline.py --targets TARGET_A,TARGET_B --fasta sample_input.fasta --output _evaluation/outputs --cache _evaluation/cache
+
+      - name: Validate pipeline outputs
+        run: python scripts/validate_outputs.py _evaluation/outputs/*/
+
+      - name: Upload evaluation outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-evaluation-outputs
+          path: _evaluation/outputs/
