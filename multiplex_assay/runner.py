@@ -74,6 +74,9 @@ def run_project(
                 details={"total_attempts": attempt, "final_relax_factor": state.p5_relax_factor},
             )
 
+    if not state.best_sets:
+        raise RuntimeError("No multiplex set could be built for all targets.")
+
     state = p8_assemble(state)
     state = p9_report(state, output_dir=Path(output_root) / run_id)
     return state

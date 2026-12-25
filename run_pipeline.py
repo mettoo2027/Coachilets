@@ -26,14 +26,23 @@ def main() -> int:
     )
     parser.add_argument("--output", default="outputs", help="Output root directory.")
     parser.add_argument("--cache", default="cache", help="Offline disk cache directory.")
+    parser.add_argument("--tube-capacity", type=int, default=3, help="Maximum targets per tube.")
+    parser.add_argument("--max-p5-retries", type=int, default=2, help="Maximum P5 relaxation retries.")
+    parser.add_argument("--channels", default="FAM,HEX,ROX,CY5", help="Comma-separated qPCR channels.")
+    parser.add_argument("--internal-control-channel", default="CY5", help="Internal control qPCR channel.")
     args = parser.parse_args()
 
     targets = [t.strip() for t in args.targets.split(",") if t.strip()]
+    channels = [c.strip() for c in args.channels.split(",") if c.strip()]
     raw_fasta = Path(args.fasta).read_text(encoding="utf-8")
     request = Request(
         assay_type=AssayType(args.assay),
         targets=targets,
         raw_fasta=raw_fasta,
+        tube_capacity=args.tube_capacity,
+        max_p5_retries=args.max_p5_retries,
+        channels=channels,
+        internal_control_channel=args.internal_control_channel,
     )
     state = run_project(request, cache_dir=args.cache, output_root=args.output)
 

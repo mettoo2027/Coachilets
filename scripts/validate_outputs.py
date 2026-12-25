@@ -37,6 +37,13 @@ def main() -> int:
         return fail("run_id does not match output directory")
     if not report["targets"] or not report["assay"]:
         return fail("targets and assay must not be empty")
+    assigned_targets = {
+        assignment["target"]
+        for tube in report["assay"]
+        for assignment in tube["assignments"]
+    }
+    if set(report["targets"]) != assigned_targets:
+        return fail("assigned targets do not match requested targets")
 
     stages = report["completed_stages"]
     required_stages = {"P1", "P2", "P3", "P4", "P8", "P9"}

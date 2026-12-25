@@ -2,12 +2,10 @@ from __future__ import annotations
 
 from core.state import ProjectState, TubeAssignment
 
-_CHANNELS = ("FAM", "HEX", "ROX", "CY5")
-
-
 def p8_assemble(state: ProjectState) -> ProjectState:
     """تقسیم اهداف منتخب به لوله‌های واکنش همراه با کنترل داخلی."""
     cap = max(1, state.request.tube_capacity)
+    channels = state.request.channels or ["FAM", "HEX", "ROX", "CY5"]
     ctrl_id = state.request.internal_control_id
     best = state.best_sets[0] if state.best_sets else None
 
@@ -24,7 +22,7 @@ def p8_assemble(state: ProjectState) -> ProjectState:
             assignments.append(
                 {
                     "target": tgt,
-                    "channel": _CHANNELS[ch_idx % len(_CHANNELS)],
+                    "channel": channels[ch_idx % len(channels)],
                     "forward_seq": cset.forward.sequence if cset else "",
                     "forward_tm": cset.forward.tm_c if cset else 0.0,
                     "forward_gc": cset.forward.gc_pct if cset else 0.0,
@@ -45,7 +43,7 @@ def p8_assemble(state: ProjectState) -> ProjectState:
                 internal_control={
                     "target": ctrl_id,
                     "role": "internal_control",
-                    "channel": "CY5",
+                    "channel": state.request.internal_control_channel,
                     "sequence_5_to_3": "CONTROL_PRIMER_PLACEHOLDER",
                     "length_bp": 26,
                     "tm_c": 60.0,
